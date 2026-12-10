@@ -14,7 +14,7 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
 .strip:empty{display:none}
 .bar{position:relative;display:flex;align-items:stretch;height:calc(var(--u)*5.4);background:linear-gradient(180deg,var(--panel2),var(--panel) 60%,#00261f);
  border-radius:calc(var(--u)*.7);box-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.4) rgba(0,0,0,.45);border-top:calc(var(--u)*.18) solid var(--gold)}
-.crest{position:absolute;left:calc(var(--u)*.6);bottom:calc(var(--u)*.35);height:calc(var(--u)*7.2);filter:drop-shadow(0 calc(var(--u)*.2) calc(var(--u)*.4) rgba(0,0,0,.6))}
+.crest{position:absolute;z-index:3;left:calc(var(--u)*.6);bottom:calc(var(--u)*.35);height:calc(var(--u)*7.2);filter:drop-shadow(0 calc(var(--u)*.2) calc(var(--u)*.4) rgba(0,0,0,.6))}
 .team{display:flex;align-items:center;gap:calc(var(--u)*1);padding-left:calc(var(--u)*8.2);padding-right:calc(var(--u)*1.6);
  background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,.08));border-radius:calc(var(--u)*.7) 0 0 calc(var(--u)*.7);min-width:0}
 .tlogo{width:calc(var(--u)*3.2);height:calc(var(--u)*3.2);border-radius:50%;object-fit:cover;background:#fff;border:calc(var(--u)*.15) solid var(--gold)}
@@ -187,8 +187,16 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
     var demo={values:{isSecondInningsStarted:'true',t1Name:'KFSH Blues CC',t2Name:'Mrsool C.C',firstLogo:'',secondLogo:'',tTotal:187,tWickets:3,overs:'24.3',
       batsman1Name:'Asim A',batsman1Runs:'64',batsman1Balls:'48',batsman1IsOut:'0',batsman2Name:'Omer R',batsman2Runs:'21',batsman2Balls:'14',batsman2IsOut:'0',
       bowlerName:'Nasir A',bowlerWickets:'1',bowlerRuns:'38',bowlerOvers:'6.3',runrate:'7.63',RRR:'5.41',requiredRuns:'84',remainingOvers:'15.3',isMatchEnded:'0',toss:''},
-      balls:['1','0','4','wd','1','6']};
+      balls:['1','0','2']};
     render(demo);
+    // demo plays a short over so the FOUR / SIX / WICKET pop-ups can be seen
+    var seq=[['4',4],['1',1],['6',6],['W',0],['0',0],['wd',1],['2',2],['4',4]],k=0;
+    setInterval(function(){var b=seq[k%seq.length],v=demo.values;k++;
+      if(demo.balls.length>=6)demo.balls=[];demo.balls.push(b[0]);
+      v.tTotal+=b[1];v.batsman1Runs=String(Number(v.batsman1Runs)+(b[0]==='wd'?0:b[1]));
+      if(b[0]==='W'){v.tWickets+=1;v.bowlerWickets=String(Number(v.bowlerWickets)+1)}
+      v.requiredRuns=Math.max(0,271-v.tTotal);
+      render(demo)},4000);
   }else loadCfg().then(tick);
 })();
 </script></body></html>
