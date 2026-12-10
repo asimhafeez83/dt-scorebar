@@ -91,7 +91,13 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
 .ps{left:calc(var(--u)*7.6);background:linear-gradient(90deg,var(--gold),var(--gold2));color:var(--ink);border-radius:calc(var(--u)*.6);padding:calc(var(--u)*.6) calc(var(--u)*1.4);
  font-weight:800;font-size:calc(var(--u)*1.9);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;box-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.2) rgba(0,0,0,.4)}
 .ps small{font-weight:600;font-size:.7em;margin-left:calc(var(--u)*.8);opacity:.85}
+
+.lg{position:fixed;top:calc(var(--u)*1.4);z-index:5;filter:drop-shadow(0 0 calc(var(--u)*.35) rgba(0,0,0,.55));opacity:.92;pointer-events:none}
+.lg.l{left:calc(var(--u)*1.6);height:calc(var(--u)*4.6)}
+.lg.r{right:calc(var(--u)*1.6);height:calc(var(--u)*2.6);top:calc(var(--u)*2);box-sizing:content-box;padding:calc(var(--u)*.55) calc(var(--u)*.9);background:rgba(0,40,34,.62);border-radius:calc(var(--u)*.6);filter:none}
+.lg[hidden]{display:none}
 </style></head><body>
+<img class="lg l" id="lgL" src="rca_logo.png" alt=""><img class="lg r" id="lgR" src="sacf_logo.png" alt="">
 <div class="wrap" id="wrap" hidden style="display:none">
   <div class="strip" id="strip"></div>
   <div class="bar" id="bar">
@@ -118,6 +124,7 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
 <script>
 (function(){
   var P=new URLSearchParams(location.search);
+  if(P.get('logos')==='0'){document.getElementById('lgL').style.display='none';document.getElementById('lgR').style.display='none'}
   var matchId=(P.get('match')||P.get('matchId')||'').trim();
   var clubId=(P.get('club')||P.get('clubId')||'905').trim();
   var every=Math.max(2000,Number(P.get('refresh'))||3000);
