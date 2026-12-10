@@ -1,5 +1,7 @@
 {
   "match": "",
+  "team": "mrsool",
   "club": "905",
-  "note": "Put the CricClubs matchId here on match morning. The overlay picks it up within a minute."
+  "start": 8200,
+  "note": "Leave match empty: the bar finds the running Mrsool match by itself. Put a matchId in match only to force a specific match."
 }

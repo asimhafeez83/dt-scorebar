@@ -141,14 +141,39 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
   }
 
   var fromUrl=!!matchId;
+  // AUTO MODE: find our team's running match by scanning CricClubs match ids (new ids are sequential).
+  var team=(P.get('team')||'').trim(), anyEnded=P.get('any')!==null, cfgMatch='', autoId='', hi=0, scanning=false, start=8200;
+  function get(id){var c=new AbortController(),t=setTimeout(function(){c.abort()},8000);
+    return fetch(API+'?clubId='+encodeURIComponent(clubId)+'&matchId='+id+'&_='+Date.now(),{signal:c.signal,cache:'no-store'})
+      .then(function(r){return r.json()}).catch(function(){return null}).finally(function(){clearTimeout(t)})}
+  function scan(){
+    if(scanning||!team)return Promise.resolve();scanning=true;
+    var re=new RegExp(team.replace(/[^a-z0-9 ]/gi,''),'i'), id=Math.max(start,hi-25), empty=0, found='';
+    function step(){
+      if(empty>=8){scanning=false;if(found&&found!==autoId){autoId=found;apply()}return Promise.resolve()}
+      return get(id).then(function(j){
+        var v=j&&j.values;
+        if(!v||!v.t1Name){empty++}else{empty=0;if(id>hi)hi=id;
+          if((re.test(v.t1Name)||re.test(v.t2Name))&&(anyEnded||String(v.isMatchEnded)!=='1'))found=String(id)}
+        id++;return step()})}
+    return step();
+  }
+  function apply(){
+    var m=cfgMatch||autoId;
+    if(m!==matchId){matchId=m;last=null;prevSig='';if(!m)$('wrap').hidden=true}
+  }
   function loadCfg(){
     if(fromUrl)return Promise.resolve();
     return fetch('config.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(c){
-      var m=String(c.match||'').trim(),cl=String(c.club||'905').trim();
-      if(m!==matchId||cl!==clubId){matchId=m;clubId=cl;last=null;prevSig='';if(!m)$('wrap').hidden=true}
-    }).catch(function(){});
+      cfgMatch=String(c.match||'').trim();clubId=String(c.club||clubId).trim();
+      if(!P.get('team'))team=String(c.team||'').trim();
+      if(c.start)start=Math.max(start,Number(c.start)||0);
+      apply();
+    }).catch(function(){}).then(function(){if(!cfgMatch)return scan()});
   }
   setInterval(loadCfg,60000);
+  // while showing a finished match, keep looking for the next one
+  setInterval(function(){if(!fromUrl&&!cfgMatch&&(!last||String((last.values||{}).isMatchEnded)==='1'))scan()},120000);
   function tick(){
     if(!matchId){setTimeout(tick,every);return}
     var c=new AbortController(),t=setTimeout(function(){c.abort()},8000);
