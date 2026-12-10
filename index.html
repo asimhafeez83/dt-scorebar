@@ -56,6 +56,40 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
 @keyframes pop{0%{opacity:0;transform:translateY(30%)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 .stale{position:absolute;right:calc(var(--u)*.6);top:calc(var(--u)*-1.9);font-size:calc(var(--u)*.9);color:var(--dim);letter-spacing:.1em}
 .stale:empty{display:none}
+
+/* ===== extra cards ===== */
+.cards{position:absolute;left:0;right:0;bottom:calc(100% + var(--u)*2.6);height:0;pointer-events:none}
+.card{position:absolute;bottom:0;opacity:0;transform:translateY(18%);transition:opacity .45s ease,transform .45s ease}
+.card.on{opacity:1;transform:none}
+.pc{left:calc(var(--u)*7.6);display:flex;gap:calc(var(--u)*1.2);align-items:center;background:linear-gradient(180deg,#014a3b,#00322d);
+ border:calc(var(--u)*.14) solid var(--gold);border-radius:calc(var(--u)*.8);padding:calc(var(--u)*.9) calc(var(--u)*1.4) calc(var(--u)*.9) calc(var(--u)*.9);
+ box-shadow:0 calc(var(--u)*.4) calc(var(--u)*1.6) rgba(0,0,0,.5);max-width:calc(var(--u)*62)}
+.ph{width:calc(var(--u)*6.4);height:calc(var(--u)*6.4);border-radius:50%;object-fit:cover;border:calc(var(--u)*.16) solid var(--gold);background:#0b2a22;flex:0 0 auto}
+.ph[hidden]{display:none}
+.pc .tag{font-size:calc(var(--u)*1.05);letter-spacing:.16em;color:var(--gold);font-weight:700;text-transform:uppercase}
+.pc .who{font-size:calc(var(--u)*2.5);font-weight:800;text-transform:uppercase;letter-spacing:.02em;line-height:1.05;white-space:nowrap}
+.pc .sub{font-size:calc(var(--u)*1.2);color:var(--dim);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-top:calc(var(--u)*.15)}
+.stats{display:flex;gap:calc(var(--u)*.5);margin-top:calc(var(--u)*.6)}
+.st2{background:rgba(0,0,0,.28);border-radius:calc(var(--u)*.4);padding:calc(var(--u)*.3) calc(var(--u)*.8);min-width:calc(var(--u)*4.6);text-align:center}
+.st2 b{display:block;font-size:calc(var(--u)*1.9);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.st2 i{display:block;font-style:normal;font-size:calc(var(--u)*.9);letter-spacing:.14em;color:var(--gold);font-weight:700}
+.mb{right:calc(var(--u)*1);left:auto;width:calc(var(--u)*58);text-align:center;padding:calc(var(--u)*1.2) calc(var(--u)*1.6);border-radius:calc(var(--u)*1);
+ background:radial-gradient(120% 140% at 50% 0%,#f6d98c 0%,var(--gold) 45%,#b8862b 100%);color:var(--ink);box-shadow:0 calc(var(--u)*.5) calc(var(--u)*2.4) rgba(0,0,0,.55);overflow:hidden}
+.mb.red{background:radial-gradient(120% 140% at 50% 0%,#ff8a72 0%,#d83a2e 50%,#7a120d 100%);color:#fff}
+.mb.big{width:calc(var(--u)*70);padding:calc(var(--u)*1.8)}
+.mb .row1{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1.4)}
+.mb .ph{width:calc(var(--u)*7.6);height:calc(var(--u)*7.6);border-color:#fff}
+.mb .word{font-size:calc(var(--u)*5.4);font-weight:800;letter-spacing:.06em;line-height:.95}
+.mb.big .word{font-size:calc(var(--u)*7)}
+.mb .nm2{font-size:calc(var(--u)*2.3);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.mb .fig2{font-size:calc(var(--u)*1.7);font-weight:700;letter-spacing:.04em;opacity:.9}
+.mb .crestm{height:calc(var(--u)*7.6)}
+.conf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.conf span{position:absolute;top:-10%;width:calc(var(--u)*.6);height:calc(var(--u)*1.1);border-radius:2px;animation:fall 2.8s linear infinite;opacity:.9}
+@keyframes fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(calc(var(--u)*24)) rotate(540deg)}}
+.ps{left:calc(var(--u)*7.6);background:linear-gradient(90deg,var(--gold),var(--gold2));color:var(--ink);border-radius:calc(var(--u)*.6);padding:calc(var(--u)*.6) calc(var(--u)*1.4);
+ font-weight:800;font-size:calc(var(--u)*1.9);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;box-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.2) rgba(0,0,0,.4)}
+.ps small{font-weight:600;font-size:.7em;margin-left:calc(var(--u)*.8);opacity:.85}
 </style></head><body>
 <div class="wrap" id="wrap" hidden>
   <div class="strip" id="strip"></div>
@@ -77,6 +111,7 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
     <div class="flash" id="flash"></div>
     <div class="big" id="big"></div>
     <div class="stale" id="stale"></div>
+    <div class="cards" id="cards"></div>
   </div>
 </div>
 <script>
@@ -94,6 +129,98 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
   function txt(h){var d=document.createElement('div');d.innerHTML=h||'';return (d.textContent||'').replace(/\s+/g,' ').trim()}
   var last=null,lastOk=0,prevSig='';
 
+
+  // ===== automatic cards (career, milestones, wickets, partnerships) =====
+  var PL={},Q=[],busy=false,holdUntil=0,prevV=null,seen={},bwSeen={},bwW={},fired={},curMatch='';
+  fetch('players.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(x){PL=x||{}}).catch(function(){});
+  var CREST=(document.querySelector('.crest')||{}).src||'';
+  function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function fk(v){return Number(v.totalOvers)===20?'t':'d'}
+  function fl(v){var o=Number(v.totalOvers);return o===20?'T20':(o===40?'40-over':'One-day')}
+  function pic(p){p=img(p);return(!p||/default_male|no-image|default_female/i.test(p))?'':p}
+  function full(id,fb){var r=PL[String(id)];return(r&&r.n)||fb||''}
+  function push(c,first){if(first)Q.unshift(c);else Q.push(c);next()}
+  function next(){
+    if(busy||!Q.length)return;
+    var wait=holdUntil-Date.now();if(wait>0){setTimeout(next,wait+20);return}
+    busy=true;var c=Q.shift(),el=document.createElement('div');el.className='card '+c.cls;el.innerHTML=c.html;$('cards').appendChild(el);
+    requestAnimationFrame(function(){requestAnimationFrame(function(){el.classList.add('on')})});
+    setTimeout(function(){el.classList.remove('on');setTimeout(function(){el.remove();busy=false;next()},500)},c.ms);
+  }
+  function conf(){var h='<div class="conf">',c=['#ffffff','#00322d','#87ee75','#f3ce9a','#ff5a4e'];
+    for(var i=0;i<28;i++)h+='<span style="left:'+(Math.random()*100).toFixed(1)+'%;background:'+c[i%5]+';animation-delay:'+(Math.random()*2.4).toFixed(2)+'s;animation-duration:'+(2.2+Math.random()*1.4).toFixed(2)+'s"></span>';
+    return h+'</div>'}
+  function box(l,val){return'<div class="st2"><b>'+esc(val)+'</b><i>'+l+'</i></div>'}
+  function best(x){var m=/^(\d+)\/(\d+)$/.exec(x||'');return m?m[2]+'/'+m[1]:(x||'-')}
+  function ph(src){return src?'<img class="ph" src="'+esc(src)+'" alt="">':''}
+  function pcard(tag,who,body,photo,ms){return{cls:'pc',ms:ms||8000,html:ph(photo)+'<div><div class="tag">'+tag+'</div><div class="who">'+esc(who)+'</div>'+body+'</div>'}}
+  function batCard(v,id,name,photo){
+    var r=PL[String(id)],k=fk(v),L=fl(v),d=r&&r[k],b=d&&d.b,w=d&&d.w,body='',tag='New batter';
+    if(b&&Number(b[0])>0){tag+=' · '+L+' career · RCA';
+      body='<div class="stats">'+box('MAT',b[0])+box('RUNS',b[3])+box('AVG',b[5])+box('S/R',b[6])+box('BEST',b[7])+box('100s / 50s',b[8]+' / '+b[9])+(w&&Number(w[4])>0?box('WKTS',w[4]):'')+'</div>'}
+    else if(r&&!d){body='<div class="sub">First '+L+' match in RCA</div>'}
+    return pcard(tag,full(id,name),body,photo)}
+  function bowlCard(v,id,name,photo){
+    var r=PL[String(id)],k=fl(v),d=r&&r[fk(v)],w=d&&d.w,body='',tag='Into the attack';
+    if(w&&Number(w[1])>0){tag+=' · '+k+' career · RCA';
+      body='<div class="stats">'+box('MAT',w[0])+box('WKTS',w[4])+box('AVG',w[6])+box('ECON',w[7])+box('BEST',best(w[5]))+box('5W',w[8]||0)+'</div>'}
+    else if(r&&!d){body='<div class="sub">First '+k+' match in RCA</div>'}
+    return pcard(tag,full(id,name),body,photo,6500)}
+  function mile(word,name,fig,photo,red,big){
+    return{cls:'mb'+(red?' red':'')+(big?' big':''),ms:big?9500:7500,
+      html:conf()+'<div class="row1">'+(photo?'<img class="ph" src="'+esc(photo)+'" alt="">':'<img class="crestm" src="'+CREST+'" alt="">')+
+      '<div><div class="word">'+word+'</div><div class="nm2">'+esc(name)+'</div><div class="fig2">'+fig+'</div></div></div>'}}
+  function strip(t,small,ms){return{cls:'ps',ms:ms||6000,html:esc(t)+(small?'<small>'+esc(small)+'</small>':'')}}
+  function pl(n,a,b){n=+n||0;return n+' '+(n===1?a:b)}
+  function sr(r,b){r=+r||0;b=+b||0;return b?(100*r/b).toFixed(1):'0.0'}
+
+  function detect(j,popped){
+    var v=j.values||{},mid=String(v.matchId||matchId||'');
+    if(mid!==curMatch){curMatch=mid;prevV=null;seen={};bwSeen={};bwW={};fired={};Q=[]}
+    var second=String(v.isSecondInningsStarted)==='true',inn=second?2:1,p=prevV;prevV={inn:inn,v:v};
+    var ids=[String(v.batsman1ID||''),String(v.batsman2ID||'')],bid=String(v.bowlerID||'');
+    if(!p){ids.forEach(function(i){seen[inn+':'+i]=1});if(bid){bwSeen[inn+':'+bid]=1;bwW[inn+':'+bid]=+v.bowlerWickets||0}return}
+    if(popped)holdUntil=Date.now()+2500;
+    var pv=p.v,ended=String(v.isMatchEnded)==='1';
+    if(ended){if(String(pv.isMatchEnded)!=='1'&&v.result&&!fired.res){fired.res=1;
+      push({cls:'mb big',ms:14000,html:conf()+'<div class="row1"><img class="crestm" src="'+CREST+'" alt=""><div><div class="word" style="font-size:calc(var(--u)*2.2);letter-spacing:.2em">RESULT</div><div class="nm2" style="font-size:calc(var(--u)*3.4)">'+esc(nm(v.result))+'</div></div></div>'})}
+      return}
+    // end of first innings
+    var over=Number(v.overs)||0,tot=Number(v.totalOvers)||0;
+    if(inn===1&&!fired.inn1&&((tot&&over>=tot)||String(v.tWickets)==='10')){fired.inn1=1;
+      push(strip('End of innings · '+nm(v.t1Name)+' '+v.tTotal+(String(v.tWickets)==='10'?'':'-'+v.tWickets),'Target '+((+v.tTotal||0)+1),12000))}
+    if(p.inn!==inn&&!fired.inn1){fired.inn1=1;push(strip(nm(v.t2Name)+' need '+v.requiredRuns+' to win','Second innings under way',9000))}
+    if(p.inn===inn){
+      // wicket: dismissed batter's innings
+      if((+v.tWickets||0)>(+pv.tWickets||0)&&v.lastOutName&&!fired['out'+v.lastOutID+inn]){fired['out'+v.lastOutID+inn]=1;
+        push(pcard('Out · '+txt(v.lastOutString),full(v.lastOutID,v.lastOutName),
+          '<div class="stats">'+box('RUNS',v.lastOutRuns||0)+box('BALLS',v.lastOutBalls||0)+box('4s',v.lastOutFours||0)+box('6s',v.lastOUtSixers||0)+box('S/R',sr(v.lastOutRuns,v.lastOutBalls))+'</div>',pic(v.lastOutProfileImange),7000))}
+      // batter milestones
+      ['batsman1','batsman2'].forEach(function(s){var id=String(v[s+'ID']||''),r=+v[s+'Runs']||0,pr=null;
+        ['batsman1','batsman2'].forEach(function(q){if(String(pv[q+'ID'])===id)pr=+pv[q+'Runs']||0});
+        if(pr===null||!id)return;
+        [50,100,150,200,250,300].forEach(function(m){if(pr<m&&r>=m&&!fired['b'+id+'_'+m]){fired['b'+id+'_'+m]=1;
+          var word=m===50?'FIFTY':m===100?'CENTURY':m===200?'DOUBLE CENTURY':m+' UP';
+          push(mile(word,full(id,v[s+'Name']),r+'* off '+(v[s+'Balls']||0)+' balls · '+pl(v[s+'Fours'],'four','fours')+' · '+pl(v[s+'Sixers'],'six','sixes'),pic(v[s+'ProfileImange']),false,m>=100),true)}})});
+      // partnership
+      var pm=v.currentPartnershipMap||{},pp=pv.currentPartnershipMap||{},a=+pm.partnershipTotalRuns||0,b=+pp.partnershipTotalRuns||0;
+      if(pm.partnershipBatsman1ID&&pm.partnershipBatsman1ID===pp.partnershipBatsman1ID&&pm.partnershipBatsman2ID===pp.partnershipBatsman2ID)
+        [50,100,150,200].forEach(function(m){if(b<m&&a>=m&&!fired['p'+inn+pm.partnershipBatsman1ID+pm.partnershipBatsman2ID+m]){fired['p'+inn+pm.partnershipBatsman1ID+pm.partnershipBatsman2ID+m]=1;
+          push(strip(m+' partnership · '+a+' off '+(pm.partnershipTotalBalls||0)+' balls',(pm.partnershipBatsman1Name||'')+' '+(pm.partnershipBatsman1ContributionRuns||0)+' · '+(pm.partnershipBatsman2Name||'')+' '+(pm.partnershipBatsman2ContributionRuns||0)))}});
+      // team milestones
+      var T=+v.tTotal||0,PT=+pv.tTotal||0;
+      [100,200,300,400].forEach(function(m){if(PT<m&&T>=m&&!fired['t'+inn+m]){fired['t'+inn+m]=1;push(strip((second?nm(v.t2Name):nm(v.t1Name))+' '+m+' up',v.overs+' overs',5000))}});
+    }
+    // new batters
+    ids.forEach(function(id,ix){var s=ix?'batsman2':'batsman1';if(!id||id==='0')return;
+      if(!seen[inn+':'+id]){seen[inn+':'+id]=1;if(String(v[s+'IsOut'])!=='1')push(batCard(v,id,v[s+'Name'],pic(v[s+'ProfileImange'])))}});
+    // bowler: intro on first over of the innings, then five-wicket haul
+    if(bid&&bid!=='0'){var key=inn+':'+bid,w=+v.bowlerWickets||0;
+      if(!bwSeen[key]){bwSeen[key]=1;push(bowlCard(v,bid,v.bowlerName,pic(v.bowlerProfileImange)))}
+      else if(bwW[key]!=null&&bwW[key]<5&&w>=5&&!fired['w5'+bid]){fired['w5'+bid]=1;
+        push(mile('5 WICKETS',full(bid,v.bowlerName),w+'-'+(v.bowlerRuns||0)+' in '+(v.bowlerOvers||0)+' overs',pic(v.bowlerProfileImange),true,true),true)}
+      bwW[key]=w}
+  }
   function render(j){
     var v=j.values||{};
     var second=String(v.isSecondInningsStarted)==='true';
@@ -132,12 +259,13 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
     else if(v.toss)s=txt(v.toss);
     $('strip').textContent=s;
     // big moment pop: boundary / wicket
-    var sig=(second?2:1)+':'+r+':'+w+':'+b.join(',');
+    var popped=0,sig=(second?2:1)+':'+r+':'+w+':'+b.join(',');
     if(prevSig&&sig!==prevSig&&b.length){var lb=String(b[b.length-1]).toUpperCase(),big=$('big'),fl=$('flash'),col=null,word='';
       if(/^6/.test(lb)){word='SIX';col='var(--gold)'}else if(/^4/.test(lb)){word='FOUR';col='var(--lime)'}else if((/W$|^W/.test(lb))&&!/WD/.test(lb)){word='WICKET';col='var(--red)'}
-      if(word){big.textContent=word;big.style.background=col;fl.style.background=col;big.classList.remove('on');fl.classList.remove('on');void big.offsetWidth;big.classList.add('on');fl.classList.add('on')}}
+      if(word){popped=1;big.textContent=word;big.style.background=col;fl.style.background=col;big.classList.remove('on');fl.classList.remove('on');void big.offsetWidth;big.classList.add('on');fl.classList.add('on')}}
     prevSig=sig;
     $('wrap').hidden=false;
+    try{detect(j,!!popped)}catch(e){}
   }
 
   var fromUrl=!!matchId;
@@ -171,9 +299,10 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
       apply();
     }).catch(function(){}).then(function(){if(!cfgMatch)return scan()});
   }
-  setInterval(loadCfg,60000);
+  var DEMO=P.get('demo')!==null;
+  if(!DEMO)setInterval(loadCfg,60000);
   // while showing a finished match, keep looking for the next one
-  setInterval(function(){if(!fromUrl&&!cfgMatch&&(!last||String((last.values||{}).isMatchEnded)==='1'))scan()},120000);
+  if(!DEMO)setInterval(function(){if(!fromUrl&&!cfgMatch&&(!last||String((last.values||{}).isMatchEnded)==='1'))scan()},120000);
   function tick(){
     if(!matchId){setTimeout(tick,every);return}
     var c=new AbortController(),t=setTimeout(function(){c.abort()},8000);
@@ -184,19 +313,34 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
       .finally(function(){clearTimeout(t);setTimeout(tick,every)});
   }
   if(P.get('demo')!==null){
-    var demo={values:{isSecondInningsStarted:'true',t1Name:'KFSH Blues CC',t2Name:'Mrsool C.C',firstLogo:'',secondLogo:'',tTotal:187,tWickets:3,overs:'24.3',
-      batsman1Name:'Asim A',batsman1Runs:'64',batsman1Balls:'48',batsman1IsOut:'0',batsman2Name:'Omer R',batsman2Runs:'21',batsman2Balls:'14',batsman2IsOut:'0',
-      bowlerName:'Nasir A',bowlerWickets:'1',bowlerRuns:'38',bowlerOvers:'6.3',runrate:'7.63',RRR:'5.41',requiredRuns:'84',remainingOvers:'15.3',isMatchEnded:'0',toss:''},
-      balls:['1','0','2']};
-    render(demo);
-    // demo plays a short over so the FOUR / SIX / WICKET pop-ups can be seen
-    var seq=[['4',4],['1',1],['6',6],['W',0],['0',0],['wd',1],['2',2],['4',4]],k=0;
-    setInterval(function(){var b=seq[k%seq.length],v=demo.values;k++;
-      if(demo.balls.length>=6)demo.balls=[];demo.balls.push(b[0]);
-      v.tTotal+=b[1];v.batsman1Runs=String(Number(v.batsman1Runs)+(b[0]==='wd'?0:b[1]));
-      if(b[0]==='W'){v.tWickets+=1;v.bowlerWickets=String(Number(v.bowlerWickets)+1)}
-      v.requiredRuns=Math.max(0,271-v.tTotal);
-      render(demo)},4000);
+    // DEMO: plays a made-up chase (sample numbers, real RCA career data) to show every automatic card
+    var D,BL,loop=0;
+    function base(){loop++;D={matchId:'demo'+loop,isSecondInningsStarted:'true',totalOvers:40,t1Name:'KFSH Blues CC',t2Name:'Mrsool C.C',firstLogo:'',
+      tTotal:187,tWickets:3,overs:'24.3',runrate:'7.63',RRR:'5.41',requiredRuns:84,remainingOvers:'15.3',isMatchEnded:'0',toss:'',result:'',
+      batsman1ID:'1045865',batsman1Name:'Asim A',batsman1Runs:46,batsman1Balls:40,batsman1Fours:5,batsman1Sixers:1,batsman1IsOut:'0',
+      batsman2ID:'6704094',batsman2Name:'Omer R',batsman2Runs:21,batsman2Balls:14,batsman2Fours:2,batsman2Sixers:0,batsman2IsOut:'0',
+      bowlerID:'301223',bowlerName:'Saqib A',bowlerWickets:3,bowlerRuns:38,bowlerOvers:'6.3',
+      currentPartnershipMap:{partnershipBatsman1ID:'1045865',partnershipBatsman2ID:'6704094',partnershipBatsman1Name:'Asim A',partnershipBatsman2Name:'Omer R',partnershipTotalRuns:46,partnershipTotalBalls:38,partnershipBatsman1ContributionRuns:30,partnershipBatsman2ContributionRuns:16}};BL=['1','0','2']}
+    function ball(code,runs,who){var s=who||'batsman1';D.tTotal+=runs;D.requiredRuns=Math.max(0,271-D.tTotal);
+      if(code!=='wd'){D[s+'Runs']+=runs;D[s+'Balls']+=1;if(runs===4)D[s+'Fours']++;if(runs===6)D[s+'Sixers']++}
+      var pm=D.currentPartnershipMap;pm.partnershipTotalRuns+=runs;pm.partnershipTotalBalls++;
+      if(s==='batsman1')pm.partnershipBatsman1ContributionRuns+=runs;else pm.partnershipBatsman2ContributionRuns+=runs;
+      D.bowlerRuns+=runs;if(BL.length>=6)BL=[];BL.push(code)}
+    function out(slot,newId,newName,how){var o=D[slot+'Runs'],bb=D[slot+'Balls'];D.tWickets++;D.bowlerWickets++;if(BL.length>=6)BL=[];BL.push('W');
+      D.lastOutID=D[slot+'ID'];D.lastOutName=D[slot+'Name'];D.lastOutRuns=o;D.lastOutBalls=bb+1;D.lastOutFours=D[slot+'Fours'];D.lastOUtSixers=D[slot+'Sixers'];D.lastOutString=how;
+      D[slot+'ID']=newId;D[slot+'Name']=newName;D[slot+'Runs']=0;D[slot+'Balls']=0;D[slot+'Fours']=0;D[slot+'Sixers']=0;
+      D.currentPartnershipMap={partnershipBatsman1ID:D.batsman1ID,partnershipBatsman2ID:D.batsman2ID,partnershipBatsman1Name:D.batsman1Name,partnershipBatsman2Name:D.batsman2Name,partnershipTotalRuns:0,partnershipTotalBalls:0,partnershipBatsman1ContributionRuns:0,partnershipBatsman2ContributionRuns:0}}
+    var steps=[
+      function(){ball('4',4)},function(){ball('1',1,'batsman2')},function(){},function(){ball('6',6,'batsman2')},function(){},function(){ball('1',1,'batsman2');ball('1',1)},
+      function(){out('batsman2','314430','Najeeb A','c Nasir A b Saqib A')},function(){},function(){},
+      function(){D.bowlerID='301225';D.bowlerName='Imtiaz A';D.bowlerWickets=0;D.bowlerRuns=21;D.bowlerOvers='3.0';BL=[];ball('1',1)},function(){},
+      function(){D.bowlerID='301223';D.bowlerName='Saqib A';D.bowlerWickets=4;D.bowlerRuns=52;D.bowlerOvers='8.0';BL=[];ball('0',0,'batsman2')},
+      function(){out('batsman2','3060319','Syed Muthahir S','b Saqib A')},function(){},function(){},
+      function(){D.batsman1Runs=96;D.tTotal=262;D.requiredRuns=9;ball('4',4)},function(){},function(){},
+      function(){ball('6',6,'batsman2');D.isMatchEnded='1';D.result='Mrsool C.C won by 5 wickets'},function(){},function(){},function(){},
+      function(){base()}];
+    base();var k=0;render({values:JSON.parse(JSON.stringify(D)),balls:BL.slice()});
+    setInterval(function(){steps[k%steps.length]();k++;if(k%steps.length===0)k=0;D.overs=D.overs;render({values:JSON.parse(JSON.stringify(D)),balls:BL.slice()})},7000);
   }else loadCfg().then(tick);
 })();
 </script></body></html>
