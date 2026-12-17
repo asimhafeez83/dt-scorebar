@@ -94,12 +94,18 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
 
 .lg{position:absolute;top:calc(var(--u)*1.4);z-index:5;filter:drop-shadow(0 0 calc(var(--u)*.35) rgba(0,0,0,.55));opacity:.92;pointer-events:none}
 .lg.l{left:calc(var(--u)*1.6);height:calc(var(--u)*4.6)}
-.lg.r{right:calc(var(--u)*1.6);height:calc(var(--u)*2.6);top:calc(var(--u)*2);box-sizing:content-box;padding:calc(var(--u)*.55) calc(var(--u)*.9);background:rgba(0,40,34,.62);border-radius:calc(var(--u)*.6);filter:none}
+.lg.r{right:calc(var(--u)*1.6);height:calc(var(--u)*4.9)}
 .lg[hidden]{display:none}
+.brk{z-index:4;width:auto!important;max-width:calc(var(--u)*94)}
+.brk .nm2,.brk .fig2{white-space:nowrap}
+.brk .word{font-size:calc(var(--u)*5.6)!important;letter-spacing:.05em}
+.brk .nm2{font-size:calc(var(--u)*2.2)}
+.brk .fig2{font-size:calc(var(--u)*1.75);margin-top:calc(var(--u)*.2)}
+.brk .crestm{height:calc(var(--u)*8.4)}
 
 .stage{position:fixed;left:50%;top:50%;width:min(100vw,177.78vh);height:min(100vh,56.25vw);transform:translate(-50%,-50%);pointer-events:none}
 </style></head><body>
-<div class="stage" id="stage"><img class="lg l" id="lgL" src="rca_logo.png" alt=""><img class="lg r" id="lgR" src="sacf_logo.png" alt="">
+<div class="stage" id="stage"><img class="lg l" id="lgL" src="rca_logo.png" alt=""><img class="lg r" id="lgR" src="dt_logo.png" alt="">
 <div class="wrap" id="wrap" hidden style="display:none">
   <div class="strip" id="strip"></div>
   <div class="bar" id="bar">
@@ -120,7 +126,7 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
     <div class="flash" id="flash"></div>
     <div class="big" id="big"></div>
     <div class="stale" id="stale"></div>
-    <div class="cards" id="cards"></div>
+    <div class="cards" id="cards"><div class="card mb big brk" id="brk"></div></div>
   </div>
 </div>
 </div>
@@ -142,7 +148,7 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
 
 
   // ===== automatic cards (career, milestones, wickets, partnerships) =====
-  var PL={},Q=[],busy=false,holdUntil=0,prevV=null,seen={},bwSeen={},bwW={},fired={},curMatch='';
+  var BRK=null,brkHtml='',drinkAt={},PL={},Q=[],busy=false,holdUntil=0,prevV=null,seen={},bwSeen={},bwW={},fired={},curMatch='';
   fetch('players.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(x){PL=x||{}}).catch(function(){});
   var CREST=(document.querySelector('.crest')||{}).src||'';
   function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -153,6 +159,7 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
   function push(c,first){if(first)Q.unshift(c);else Q.push(c);next()}
   function next(){
     if(busy||!Q.length)return;
+    if(BRK){setTimeout(next,1500);return}
     var wait=holdUntil-Date.now();if(wait>0){setTimeout(next,wait+20);return}
     busy=true;var c=Q.shift(),el=document.createElement('div');el.className='card '+c.cls;el.innerHTML=c.html;$('cards').appendChild(el);
     requestAnimationFrame(function(){requestAnimationFrame(function(){el.classList.add('on')})});
@@ -198,8 +205,6 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
       return}
     // end of first innings
     var over=Number(v.overs)||0,tot=Number(v.totalOvers)||0;
-    if(inn===1&&!fired.inn1&&((tot&&over>=tot)||String(v.tWickets)==='10')){fired.inn1=1;
-      push(strip('End of innings · '+nm(v.t1Name)+' '+v.tTotal+(String(v.tWickets)==='10'?'':'-'+v.tWickets),'Target '+((+v.tTotal||0)+1),12000))}
     if(p.inn!==inn&&!fired.inn1){fired.inn1=1;push(strip(nm(v.t2Name)+' need '+v.requiredRuns+' to win','Second innings under way',9000))}
     if(p.inn===inn){
       // wicket: dismissed batter's innings
@@ -231,6 +236,41 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
       else if(bwW[key]!=null&&bwW[key]<5&&w>=5&&!fired['w5'+bid]){fired['w5'+bid]=1;
         push(mile('5 WICKETS',full(bid,v.bowlerName),w+'-'+(v.bowlerRuns||0)+' in '+(v.bowlerOvers||0)+' overs',pic(v.bowlerProfileImange),true,true),true)}
       bwW[key]=w}
+  }
+
+  // ===== breaks: INNINGS BREAK (end of 1st innings, stays until the first ball of the 2nd innings)
+  // and DRINKS BREAK (40-over match, at 20.0 overs of each innings, stays until the next ball) =====
+  function sc(t,w){return (t||0)+(String(w)==='10'?'':'-'+(w||0))}
+  function clock(ms){var d=new Date(ms),h=d.getHours(),m=d.getMinutes();return (h%12||12)+':'+(m<10?'0':'')+m+(h<12?' AM':' PM')}
+  function bcard(word,l1,l2){return '<div class="row1"><img class="crestm" src="'+CREST+'" alt=""><div><div class="word">'+word+'</div><div class="nm2">'+esc(l1)+'</div><div class="fig2">'+esc(l2)+'</div></div></div>'}
+  function breakOf(v){
+    if(String(v.isMatchEnded)==='1')return null;
+    var second=String(v.isSecondInningsStarted)==='true',inn=second?2:1;
+    var ov=Number(v.overs)||0,tot=Number(v.totalOvers)||0,wk=Number(v.tWickets)||0,t1=nm(v.t1Name),t2=nm(v.t2Name);
+    var end1=inn===1&&((tot&&ov>=tot)||wk>=10);
+    var pre2=second&&ov===0&&!(+v.tTotal)&&!wk;
+    if(end1||pre2){
+      var tt=end1?v.tTotal:(v.t1Total!=null?v.t1Total:''),tw=end1?v.tWickets:v.t1Wickets,to=end1?v.overs:v.t1Overs;
+      var target=(+tt||0)+1;if(+v.revisedTarget>0)target=+v.revisedTarget;else if(pre2&&+v.requiredRuns>0)target=+v.requiredRuns;
+      var tgo=(+v.revisedOvers>0?+v.revisedOvers:tot);
+      return{k:'inn',html:bcard('INNINGS BREAK',t1+' '+sc(tt,tw)+(to!=null&&to!==''?' ('+to+' ov)':''),
+        'First innings complete · '+t2+' need '+target+' to win'+(tgo?' from '+tgo+' overs':''))}}
+    if(tot===40&&ov===20&&wk<10){
+      var key=v.matchId+':'+inn;if(!drinkAt[key])drinkAt[key]=Date.now();
+      var bat=second?t2:t1,line2=bat+' '+sc(v.tTotal,v.tWickets)+' after 20 overs';
+      if(second&&v.requiredRuns!=null)line2+=' · need '+v.requiredRuns+' from 120 balls';
+      return{k:'drk',html:bcard('DRINKS BREAK','10 minutes · play resumes at '+clock(drinkAt[key]+600000),line2)}}
+    return null}
+  function updBreak(v){
+    var b=breakOf(v),el=$('brk');
+    if(b){if(b.k==='inn')fired.inn1=1;
+      if(b.html!==brkHtml){el.innerHTML=b.html;brkHtml=b.html}
+      if(!BRK){[].forEach.call($('cards').children,function(c){if(c!==el)c.classList.remove('on')});
+        requestAnimationFrame(function(){requestAnimationFrame(function(){el.classList.add('on')})})}
+      BRK=b.k}
+    else if(BRK){var was=BRK;BRK=null;brkHtml='';el.classList.remove('on');
+      if(was==='inn'&&String(v.isSecondInningsStarted)==='true'&&v.requiredRuns!=null)
+        push(strip(nm(v.t2Name)+' need '+v.requiredRuns+' to win','Second innings under way',9000))}
   }
   function render(j){
     var v=j.values||{};
@@ -277,6 +317,7 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
     prevSig=sig;
     $('wrap').hidden=false;$('wrap').style.display='';
     try{detect(j,!!popped)}catch(e){}
+    try{updBreak(j.values||{})}catch(e){}
   }
 
   var fromUrl=!!matchId;
@@ -310,7 +351,8 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
       apply();
     }).catch(function(){}).then(function(){if(!cfgMatch)return scan()});
   }
-  var DEMO=P.get('demo')!==null;
+  var TEST=P.get('test')||'';
+  var DEMO=P.get('demo')!==null||!!TEST;
   if(!DEMO)setInterval(loadCfg,60000);
   // while showing a finished match, keep looking for the next one
   if(!DEMO)setInterval(function(){if(!fromUrl&&!cfgMatch&&(!last||String((last.values||{}).isMatchEnded)==='1'))scan()},120000);
@@ -323,7 +365,24 @@ body{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans
       .catch(function(){if(last&&Date.now()-lastOk>30000)$('stale').textContent='● reconnecting'})
       .finally(function(){clearTimeout(t);setTimeout(tick,every)});
   }
-  if(P.get('demo')!==null){
+  if(TEST){
+    // PREVIEW: ?test=drinks | innings | second | t20  (static sample numbers)
+    var tv={matchId:'test',totalOvers:40,t1Name:'Mrsool CC',t2Name:'White Star CC',firstLogo:'',isMatchEnded:'0',isSecondInningsStarted:'false',
+      overs:'20',tTotal:148,tWickets:3,runrate:'7.40',toss:'',result:'',
+      batsman1ID:'1045865',batsman1Name:'Hannan R',batsman1Runs:61,batsman1Balls:38,batsman1IsOut:'0',
+      batsman2ID:'6704094',batsman2Name:'Yassir M',batsman2Runs:24,batsman2Balls:19,batsman2IsOut:'0',
+      bowlerID:'301223',bowlerName:'Bowler A',bowlerWickets:1,bowlerRuns:31,bowlerOvers:'4.0'};
+    var tb=['1','4','0','1','6','2'];
+    if(TEST==='innings'){tv.overs='40';tv.tTotal=287;tv.tWickets=6}
+    if(TEST==='second'){tv.isSecondInningsStarted='true';tv.overs='0';tv.tTotal=0;tv.tWickets=0;tv.t1Total=287;tv.t1Wickets=6;tv.t1Overs='40';tv.requiredRuns=288;tv.runrate='0.00';tb=[];
+      tv.batsman1Name='Opener A';tv.batsman1Runs=0;tv.batsman1Balls=0;tv.batsman2Name='Opener B';tv.batsman2Runs=0;tv.batsman2Balls=0;tv.bowlerName='Bowler B';tv.bowlerWickets=0;tv.bowlerRuns=0;tv.bowlerOvers='0'}
+    if(TEST==='t20'){tv.totalOvers=20;tv.overs='20';tv.tTotal=176;tv.tWickets=5}
+    var SQ=[{overs:'19.5'},{overs:'20'},{overs:'20.1',tTotal:150},{overs:'39.5',tTotal:285},{overs:'40',tTotal:287,tWickets:6},
+      {isSecondInningsStarted:'true',overs:'0',tTotal:0,tWickets:0,t1Total:287,t1Wickets:6,t1Overs:'40',requiredRuns:288},
+      {isSecondInningsStarted:'true',overs:'0.1',tTotal:1,tWickets:0,requiredRuns:287}],si=0;
+    if(TEST==='seq'){var b0=JSON.stringify(tv);setInterval(function(){var x=JSON.parse(b0);Object.assign(x,SQ[si%SQ.length]);si++;render({values:x,balls:tb})},3000)}
+    else{render({values:tv,balls:tb});setInterval(function(){render({values:JSON.parse(JSON.stringify(tv)),balls:tb})},3000)}
+  }else if(P.get('demo')!==null){
     // DEMO: plays a made-up chase (sample numbers, real RCA career data) to show every automatic card
     var D,BL,loop=0;
     function base(){loop++;D={matchId:'demo'+loop,isSecondInningsStarted:'true',totalOvers:40,t1Name:'KFSH Blues CC',t2Name:'Mrsool C.C',firstLogo:'',
